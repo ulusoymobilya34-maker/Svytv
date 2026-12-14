@@ -1,3 +1,28 @@
+name: APK oluştur
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Prepare Android Project
         run: |
           shopt -s nullglob globstar
@@ -17,9 +42,8 @@
             PROJ_DIR=$(find "$SEARCH_ROOT" -maxdepth 5 -name "gradlew" -type f | head -n 1 | xargs -r dirname)
           fi
 
-          # Hazır Android projesi bulunamazsa minimal WebView projesi oluştur
           if [ -z "$PROJ_DIR" ]; then
-            echo "Hazır Android projesi bulunamadı, minimal WebView projesi oluşturuluyor..."
+            echo "Hazır Android projesi bulunamadı, WebView projesi oluşturuluyor..."
             PROJ_DIR="$PWD/android_webview_app"
             mkdir -p "$PROJ_DIR/app/src/main/java/com/example/webviewapp"
             mkdir -p "$PROJ_DIR/app/src/main/res/layout"
@@ -84,9 +108,11 @@
             <?xml version="1.0" encoding="utf-8"?>
             <manifest xmlns:android="http://schemas.android.com/apk/res/android">
                 <uses-permission android:name="android.permission.INTERNET" />
+                <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
                 <application
-                    android:label="TV Player"
+                    android:label="Media Player"
                     android:usesCleartextTraffic="true"
+                    android:hardwareAccelerated="true"
                     android:theme="@style/Theme.AppCompat.Light.NoActionBar">
                     <activity
                         android:name=".MainActivity"
@@ -103,16 +129,29 @@
 
             cat << 'EOF' > "$PROJ_DIR/app/src/main/res/layout/activity_main.xml"
             <?xml version="1.0" encoding="utf-8"?>
-            <WebView xmlns:android="http://schemas.android.com/apk/res/android"
-                android:id="@+id/webview"
+            <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:layout_height="match_parent">
+
+                <WebView
+                    android:id="@+id/webview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+            </FrameLayout>
             EOF
 
             cat << 'EOF' > "$PROJ_DIR/app/src/main/java/com/example/webviewapp/MainActivity.java"
             package com.example.webviewapp;
 
+            import android.net.http.SslError;
             import android.os.Bundle;
+            import android.util.Log;
+            import android.webkit.ConsoleMessage;
+            import android.webkit.SslErrorHandler;
+            import android.webkit.WebChromeClient;
+            import android.webkit.WebResourceError;
+            import android.webkit.WebResourceRequest;
             import android.webkit.WebSettings;
             import android.webkit.WebView;
             import android.webkit.WebViewClient;
@@ -128,20 +167,50 @@
                     WebSettings settings = webView.getSettings();
                     settings.setJavaScriptEnabled(true);
                     settings.setDomStorageEnabled(true);
+                    settings.setDatabaseEnabled(true);
+                    settings.setAllowFileAccess(true);
+                    settings.setAllowContentAccess(true);
+                    settings.setLoadWithOverviewMode(true);
+                    settings.setUseWideViewPort(true);
                     settings.setMediaPlaybackRequiresUserGesture(false);
+                    settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
-                    webView.setWebViewClient(new WebViewClient());
+                    webView.setWebChromeClient(new WebChromeClient() {
+                        @Override
+                        public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+                            Log.e("WEBVIEW_JS", consoleMessage.message() + " -- Line " + consoleMessage.lineNumber());
+                            return true;
+                        }
+                    });
+
+                    webView.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                            Log.e("WEBVIEW_ERR", "URL: " + request.getUrl() + " | Err: " + error.getDescription());
+                        }
+
+                        @Override
+                        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                            handler.proceed();
+                        }
+                    });
+
                     webView.loadUrl("file:///android_asset/index.html");
                 }
             }
             EOF
 
-            # Repo içinde index.html veya başka bir .html dosyası varsa assets/index.html olarak kopyala
-            HTML_FILE=$(find . -maxdepth 4 -not -path "./_extracted_zip*" -not -path "./android_webview_app*" -name "*.html" | head -n 1)
+            # HTML dosyasını bul ve assets/index.html olarak kopyala
+            HTML_FILE=$(find . -maxdepth 4 -not -path "./.github*" -not -path "./_extracted_zip*" -not -path "./android_webview_app*" -name "*.html" | head -n 1)
             if [ -n "$HTML_FILE" ]; then
               cp "$HTML_FILE" "$PROJ_DIR/app/src/main/assets/index.html"
+              HTML_DIR=$(dirname "$HTML_FILE")
+              if [ "$HTML_DIR" != "." ]; then
+                cp -rn "$HTML_DIR"/* "$PROJ_DIR/app/src/main/assets/" 2>/dev/null || true
+              fi
+              echo "Kopyalanan HTML: $HTML_FILE -> assets/index.html"
             else
-              echo "<h1>Merhaba</h1>" > "$PROJ_DIR/app/src/main/assets/index.html"
+              echo "<h2>HTML dosyası bulunamadı</h2>" > "$PROJ_DIR/app/src/main/assets/index.html"
             fi
           fi
 
@@ -169,3 +238,24 @@
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+
+      - name: Build Debug APK
+        run: |
+          if [ -n "$PROJ_DIR" ]; then
+            cd "$PROJ_DIR"
+          fi
+
+          if [ -x "./gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            ./gradlew assembleDebug --no-daemon
+          else
+            curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle-9.3.1.zip
+            unzip -q -o /tmp/gradle-9.3.1.zip -d /tmp
+            /tmp/gradle-9.3.1/bin/gradle assembleDebug --no-daemon
+          fi
+
+      - name: Upload APK Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: "**/*.apk"
