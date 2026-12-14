@@ -240,6 +240,7 @@ jobs:
           fi
 
           cat << 'EOF' >> "$PROJ_DIR/gradle.properties"
+          android.useAndroidX=true
           org.gradle.workers.max=2
           org.gradle.caching=true
           EOF
