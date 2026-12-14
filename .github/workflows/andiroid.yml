@@ -225,7 +225,7 @@ jobs:
           fi
           WRAPPER_PROP="$PROJ_DIR/gradle/wrapper/gradle-wrapper.properties"
           if [ -f "$WRAPPER_PROP" ]; then
-            sed -i 's/gradle-[0-9.]*-bin\.zip/gradle-9.3.1-bin.zip/g' "$WRAPPER_PROP"
+            sed -i 's/gradle-[0-9.]*-bin\.zip/gradle-8.9-bin.zip/g' "$WRAPPER_PROP"
           fi
           if [ ! -f "$PROJ_DIR/debug.keystore" ]; then
             keytool -genkeypair \
@@ -248,9 +248,9 @@ jobs:
           if [ -x "./gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
             ./gradlew assembleDebug --no-daemon
           else
-            curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle-9.3.1.zip
-            unzip -q -o /tmp/gradle-9.3.1.zip -d /tmp
-            /tmp/gradle-9.3.1/bin/gradle assembleDebug --no-daemon
+            curl -fsSL https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle-8.9-bin.zip
+            unzip -q -o /tmp/gradle-8.9-bin.zip -d /tmp
+            /tmp/gradle-8.9/bin/gradle assembleDebug --no-daemon
           fi
 
       - name: Upload APK Artifact
