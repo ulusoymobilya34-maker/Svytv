@@ -1,0 +1,89 @@
+name: APK oluştur
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Android Project
+        run: |
+          shopt -s nullglob
+          SEARCH_ROOT="."
+          ZIP_FILES=( *.zip **/*.zip )
+          if [ ${#ZIP_FILES[@]} -gt 0 ]; then
+            rm -rf _extracted_zip
+            for z in "${ZIP_FILES[@]}"; do
+              unzip -q -o "$z" -d _extracted_zip
+            done
+            SEARCH_ROOT="_extracted_zip"
+          fi
+
+          PROJ_DIR=$(find "$SEARCH_ROOT" -maxdepth 5 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -type f | head -n 1 | xargs -r dirname)
+          if [ -z "$PROJ_DIR" ]; then
+            PROJ_DIR=$(find "$SEARCH_ROOT" -maxdepth 5 -name "gradlew" -type f | head -n 1 | xargs -r dirname)
+          fi
+          echo "PROJ_DIR=$PROJ_DIR" >> "$GITHUB_ENV"
+
+          if [ -n "$PROJ_DIR" ]; then
+            COMP_DIR="$PROJ_DIR/app/src/main/java/com/example/ui/components"
+            if [ -f "$COMP_DIR/SettingsComponents.kt" ] && [ -f "$COMP_DIR/SettingsAndDrawers.kt" ]; then
+              rm -f "$COMP_DIR/SettingsAndDrawers.kt"
+            fi
+            if [ -f "$PROJ_DIR/gradlew" ]; then
+              chmod +x "$PROJ_DIR/gradlew"
+            fi
+            WRAPPER_PROP="$PROJ_DIR/gradle/wrapper/gradle-wrapper.properties"
+            if [ -f "$WRAPPER_PROP" ]; then
+              sed -i 's/gradle-[0-9.]*-bin\.zip/gradle-9.3.1-bin.zip/g' "$WRAPPER_PROP"
+            fi
+            if [ ! -f "$PROJ_DIR/debug.keystore" ]; then
+              keytool -genkeypair \
+                -keystore "$PROJ_DIR/debug.keystore" \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Build Debug APK
+        run: |
+          if [ -n "$PROJ_DIR" ]; then
+            cd "$PROJ_DIR"
+          fi
+
+          if [ -x "./gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            ./gradlew assembleDebug --no-daemon
+          else
+            curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle-9.3.1.zip
+            unzip -q -o /tmp/gradle-9.3.1.zip -d /tmp
+            /tmp/gradle-9.3.1/bin/gradle assembleDebug --no-daemon
+          fi
+
+      - name: Upload APK Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: "**/*.apk"
