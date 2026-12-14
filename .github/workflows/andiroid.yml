@@ -50,155 +50,155 @@ jobs:
             mkdir -p "$PROJ_DIR/app/src/main/assets"
 
             cat << 'EOF' > "$PROJ_DIR/settings.gradle"
-            rootProject.name = "WebViewApp"
-            include ':app'
-            EOF
+          rootProject.name = "WebViewApp"
+          include ':app'
+          EOF
 
             cat << 'EOF' > "$PROJ_DIR/build.gradle"
-            buildscript {
-                repositories {
-                    google()
-                    mavenCentral()
-                }
-                dependencies {
-                    classpath 'com.android.tools.build:gradle:8.5.2'
-                }
-            }
-            allprojects {
-                repositories {
-                    google()
-                    mavenCentral()
-                }
-            }
-            EOF
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.5.2'
+              }
+          }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          EOF
 
             cat << 'EOF' > "$PROJ_DIR/app/build.gradle"
-            plugins {
-                id 'com.android.application'
-            }
-            android {
-                namespace 'com.example.webviewapp'
-                compileSdk 34
-                defaultConfig {
-                    applicationId "com.example.webviewapp"
-                    minSdk 21
-                    targetSdk 34
-                    versionCode 1
-                    versionName "1.0"
-                }
-                buildTypes {
-                    release {
-                        minifyEnabled false
-                    }
-                    debug {
-                        minifyEnabled false
-                    }
-                }
-                compileOptions {
-                    sourceCompatibility JavaVersion.VERSION_17
-                    targetCompatibility JavaVersion.VERSION_17
-                }
-            }
-            dependencies {
-                implementation 'androidx.appcompat:appcompat:1.7.0'
-            }
-            EOF
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.example.webviewapp'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.example.webviewapp"
+                  minSdk 21
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+                  debug {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+          }
+          EOF
 
             cat << 'EOF' > "$PROJ_DIR/app/src/main/AndroidManifest.xml"
-            <?xml version="1.0" encoding="utf-8"?>
-            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-                <uses-permission android:name="android.permission.INTERNET" />
-                <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-                <application
-                    android:label="Media Player"
-                    android:usesCleartextTraffic="true"
-                    android:hardwareAccelerated="true"
-                    android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-                    <activity
-                        android:name=".MainActivity"
-                        android:exported="true"
-                        android:configChanges="orientation|screenSize|keyboardHidden">
-                        <intent-filter>
-                            <action android:name="android.intent.action.MAIN" />
-                            <category android:name="android.intent.category.LAUNCHER" />
-                        </intent-filter>
-                    </activity>
-                </application>
-            </manifest>
-            EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <application
+                  android:label="Media Player"
+                  android:usesCleartextTraffic="true"
+                  android:hardwareAccelerated="true"
+                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
 
             cat << 'EOF' > "$PROJ_DIR/app/src/main/res/layout/activity_main.xml"
-            <?xml version="1.0" encoding="utf-8"?>
-            <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent">
 
-                <WebView
-                    android:id="@+id/webview"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
+              <WebView
+                  android:id="@+id/webview"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent" />
 
-            </FrameLayout>
-            EOF
+          </FrameLayout>
+          EOF
 
             cat << 'EOF' > "$PROJ_DIR/app/src/main/java/com/example/webviewapp/MainActivity.java"
-            package com.example.webviewapp;
+          package com.example.webviewapp;
 
-            import android.net.http.SslError;
-            import android.os.Bundle;
-            import android.util.Log;
-            import android.webkit.ConsoleMessage;
-            import android.webkit.SslErrorHandler;
-            import android.webkit.WebChromeClient;
-            import android.webkit.WebResourceError;
-            import android.webkit.WebResourceRequest;
-            import android.webkit.WebSettings;
-            import android.webkit.WebView;
-            import android.webkit.WebViewClient;
-            import androidx.appcompat.app.AppCompatActivity;
+          import android.net.http.SslError;
+          import android.os.Bundle;
+          import android.util.Log;
+          import android.webkit.ConsoleMessage;
+          import android.webkit.SslErrorHandler;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import androidx.appcompat.app.AppCompatActivity;
 
-            public class MainActivity extends AppCompatActivity {
-                @Override
-                protected void onCreate(Bundle savedInstanceState) {
-                    super.onCreate(savedInstanceState);
-                    setContentView(R.layout.activity_main);
+          public class MainActivity extends AppCompatActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
 
-                    WebView webView = findViewById(R.id.webview);
-                    WebSettings settings = webView.getSettings();
-                    settings.setJavaScriptEnabled(true);
-                    settings.setDomStorageEnabled(true);
-                    settings.setDatabaseEnabled(true);
-                    settings.setAllowFileAccess(true);
-                    settings.setAllowContentAccess(true);
-                    settings.setLoadWithOverviewMode(true);
-                    settings.setUseWideViewPort(true);
-                    settings.setMediaPlaybackRequiresUserGesture(false);
-                    settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                  WebView webView = findViewById(R.id.webview);
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setDatabaseEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  settings.setAllowContentAccess(true);
+                  settings.setLoadWithOverviewMode(true);
+                  settings.setUseWideViewPort(true);
+                  settings.setMediaPlaybackRequiresUserGesture(false);
+                  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
-                    webView.setWebChromeClient(new WebChromeClient() {
-                        @Override
-                        public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
-                            Log.e("WEBVIEW_JS", consoleMessage.message() + " -- Line " + consoleMessage.lineNumber());
-                            return true;
-                        }
-                    });
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+                          Log.e("WEBVIEW_JS", consoleMessage.message() + " -- Line " + consoleMessage.lineNumber());
+                          return true;
+                      }
+                  });
 
-                    webView.setWebViewClient(new WebViewClient() {
-                        @Override
-                        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                            Log.e("WEBVIEW_ERR", "URL: " + request.getUrl() + " | Err: " + error.getDescription());
-                        }
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                          Log.e("WEBVIEW_ERR", "URL: " + request.getUrl() + " | Err: " + error.getDescription());
+                      }
 
-                        @Override
-                        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-                            handler.proceed();
-                        }
-                    });
+                      @Override
+                      public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                          handler.proceed();
+                      }
+                  });
 
-                    webView.loadUrl("file:///android_asset/index.html");
-                }
-            }
-            EOF
+                  webView.loadUrl("file:///android_asset/index.html");
+              }
+          }
+          EOF
 
             # HTML dosyasını bul ve assets/index.html olarak kopyala
             HTML_FILE=$(find . -maxdepth 4 -not -path "./.github*" -not -path "./_extracted_zip*" -not -path "./android_webview_app*" -name "*.html" | head -n 1)
